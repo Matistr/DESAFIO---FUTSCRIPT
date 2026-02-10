@@ -1,10 +1,31 @@
 const request = require('supertest');
 const app = require('./index');
+const { getTeams, addTeam } = require('./db/consultas');
 
 let token;
+let validTeamID;
+
+// Configurar ambiente de test
+process.env.NODE_ENV = 'test';
 
 describe('Futscript API Tests', () => {
   
+  // Antes de ejecutar los tests, crear un equipo para las pruebas
+  beforeAll(async () => {
+    try {
+      const equipos = await getTeams();
+      if (equipos.length > 0) {
+        validTeamID = equipos[0].id;
+      } else {
+        await addTeam({ name: 'Equipo Test' });
+        const equiposActualizados = await getTeams();
+        validTeamID = equiposActualizados[0].id;
+      }
+    } catch (error) {
+      console.error('Error en beforeAll:', error);
+    }
+  });
+
   // Test 1: GET /equipos retorna un Array con status code 200
   describe('GET /api/equipos', () => {
     test('Debe obtener un Array y un status code 200', async () => {
@@ -50,7 +71,7 @@ describe('Futscript API Tests', () => {
   describe('POST /api/equipos/:teamID/jugadores', () => {
     test('Al enviar un nuevo jugador con token válido debe obtener un status code 201', async () => {
       const response = await request(app)
-        .post('/api/equipos/1/jugadores')
+        .post(`/api/equipos/${validTeamID}/jugadores`)
         .set('Authorization', `Bearer ${token}`)
         .send({
           name: 'Cristiano Ronaldo',
